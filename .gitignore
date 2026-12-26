@@ -1,0 +1,21 @@
+# Python / Ambientes virtuais
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Testes e caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Saídas geradas e credenciais locais
+output/
+cookies.txt
+*.cookies
+.env
