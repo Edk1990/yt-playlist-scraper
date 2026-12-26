@@ -53,16 +53,20 @@ Você pode executar via `python main.py ...` ou pelo comando instalado `yt-playl
 .venv/bin/python main.py "https://www.youtube.com/@DevDojoBrasil" --no-details --no-transcripts
 
 # 7. Escolher diretório de saída, formatos e idiomas de transcrição
-.venv/bin/python main.py "https://www.youtube.com/@Canal/playlists" -o ./meus_dados -f json,csv,md -l "pt,pt-BR,en"
+.venv/bin/python main.py "https://www.youtube.com/@Canal/playlists" -o ./meus_dados -f json,csv,md,txt -l "pt,pt-BR,en"
+
+# 8. Unificar pastas `playlists/` já extraídas em um único `playlists_unificado.txt` por extração
+.venv/bin/python main.py --unify ./output
 ```
 
 ## Opções da CLI
 
 | Opção | Descrição | Padrão |
 | --- | --- | --- |
-| `url` | URL do canal, aba `/playlists`, `@handle` ou playlist | *(obrigatório)* |
+| `url` | URL do canal, aba `/playlists`, `@handle` ou playlist | *(obrigatório, exceto com `--unify`)* |
+| `--unify DIR` | Unifica os `.md` de `playlists/` já gerados em `playlists_unificado.txt` | nenhum |
 | `-o, --output` | Diretório de saída | `./output/<nome-do-canal>` |
-| `-f, --formats` | Formatos separados por vírgula (`json`, `csv`, `md`) | `json,csv,md` |
+| `-f, --formats` | Formatos separados por vírgula (`json`, `csv`, `md`, `txt`) | `json,csv,md,txt` |
 | `-l, --languages` | Prioridade de idiomas para transcrição | `pt,pt-BR,pt-PT,en,es` |
 | `--max-playlists` | Máximo de playlists a extrair | sem limite |
 | `--max-videos` | Máximo de vídeos por playlist | sem limite |
@@ -80,8 +84,9 @@ Por padrão, os arquivos são gravados em `output/<nome-do-canal>/`:
 
 ```text
 output/nome-do-canal/
-├── data.json          # Estrutura completa com canal, playlists, vídeos, descrições e transcrições com timestamps
-├── videos.csv         # Planilha tabular (uma linha por vídeo em playlist, UTF-8 com BOM para Excel)
+├── data.json                # Estrutura completa com canal, playlists, vídeos, descrições e transcrições com timestamps
+├── videos.csv               # Planilha tabular (uma linha por vídeo em playlist, UTF-8 com BOM para Excel)
+├── playlists_unificado.txt  # Todas as playlists consolidadas em um único arquivo texto
 └── playlists/
     ├── 01-playlist-a.md
     └── 02-playlist-b.md

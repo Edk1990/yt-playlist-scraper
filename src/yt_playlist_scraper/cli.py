@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .exporters import export_all
+from .exporters import export_all, unify_output_directory
 from .scraper import (
     DEFAULT_LANGUAGES,
     TranscriptClient,
@@ -26,9 +26,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "url",
+        nargs="?",
+        default=None,
         help=(
             "Link do canal ou da aba de playlists "
             "(ex: https://www.youtube.com/@Canal/playlists) ou de uma playlist."
+        ),
+    )
+    parser.add_argument(
+        "--unify",
+        default=None,
+        metavar="DIR",
+        help=(
+            "Unifica arquivos .md das pastas 'playlists/' já geradas em um único "
+            "playlists_unificado.txt para cada extração (ex: --unify ./output)."
         ),
     )
     parser.add_argument(
@@ -40,8 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-f",
         "--formats",
-        default="json,csv,md",
-        help="Formatos de exportação separados por vírgula: json, csv, md (padrão: json,csv,md).",
+        default="json,csv,md,txt",
+        help=(
+            "Formatos de exportação separados por vírgula: json, csv, md, txt "
+            "(padrão: json,csv,md,txt)."
+        ),
     )
     parser.add_argument(
         "-l",
@@ -110,6 +124,20 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.unify:
+        try:
+            created = unify_output_directory(args.unify)
+        except Exception as exc:  # noqa: BLE001
+            print(f"Erro ao unificar arquivos: {exc}", file=sys.stderr)
+            return 1
+        print(f"Unificação concluída! {len(created)} arquivo(s) gerado(s):")
+        for path in created:
+            print(f"  - {path.resolve()}")
+        return 0
+
+    if not args.url:
+        parser.error("Informe uma URL do YouTube ou use --unify DIR.")
 
     languages = tuple(
         lang.strip() for lang in args.languages.split(",") if lang.strip()

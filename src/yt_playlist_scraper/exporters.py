@@ -13,7 +13,7 @@ from .url_utils import slugify
 def export_all(
     result: ChannelScrapeResult,
     output_dir: str | Path,
-    formats: tuple[str, ...] = ("json", "csv", "md"),
+    formats: tuple[str, ...] = ("json", "csv", "md", "txt"),
 ) -> dict[str, Path | list[Path]]:
     """Exporta o resultado do scraping nos formatos solicitados."""
     base_dir = Path(output_dir)
@@ -30,6 +30,9 @@ def export_all(
 
     if "md" in normalized_formats or "markdown" in normalized_formats:
         written["markdown"] = export_markdown(result, base_dir / "playlists")
+
+    if "txt" in normalized_formats:
+        written["txt"] = export_unified_txt(result, base_dir / "playlists_unificado.txt")
 
     return written
 
@@ -193,3 +196,78 @@ def _render_playlist_markdown(
             lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
+
+
+def export_unified_txt(
+    result: ChannelScrapeResult,
+    destination: str | Path,
+) -> Path:
+    """Exporta todas as playlists e vídeos em um único arquivo .txt consolidado."""
+    path = Path(destination)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    separator = "=" * 80
+    sections: list[str] = []
+
+    header = [
+        f"CANAL: {result.channel_name or 'Desconhecido'}",
+        f"URL: {result.normalized_url}",
+        f"TOTAL DE PLAYLISTS: {len(result.playlists)}",
+        f"EXTRAÍDO EM: {result.scraped_at}",
+    ]
+    sections.append("\n".join(header))
+
+    for playlist in result.playlists:
+        sections.append(_render_playlist_markdown(result, playlist).strip())
+
+    path.write_text(f"\n\n{separator}\n\n".join(sections).rstrip() + "\n", encoding="utf-8")
+    return path
+
+
+def unify_playlist_markdowns(
+    playlists_dir: str | Path,
+    destination: str | Path | None = None,
+) -> Path:
+    """Unifica todos os arquivos .md de uma pasta `playlists/` em um único .txt."""
+    directory = Path(playlists_dir)
+    if not directory.is_dir():
+        raise FileNotFoundError(f"Pasta de playlists não encontrada: {directory}")
+
+    md_files = sorted(p for p in directory.iterdir() if p.is_file() and p.suffix.lower() == ".md")
+    if not md_files:
+        raise ValueError(f"Nenhum arquivo .md encontrado em: {directory}")
+
+    target = Path(destination) if destination else directory.parent / "playlists_unificado.txt"
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    separator = "\n\n" + ("=" * 80) + "\n\n"
+    blocks = [md_file.read_text(encoding="utf-8").strip() for md_file in md_files]
+    target.write_text(separator.join(blocks).rstrip() + "\n", encoding="utf-8")
+    return target
+
+
+def unify_output_directory(root_dir: str | Path) -> list[Path]:
+    """Unifica as pastas `playlists/` de uma ou mais extrações em `playlists_unificado.txt`."""
+    root = Path(root_dir)
+    if not root.exists():
+        raise FileNotFoundError(f"Diretório não encontrado: {root}")
+
+    created: list[Path] = []
+    if root.is_dir() and root.name == "playlists":
+        created.append(unify_playlist_markdowns(root))
+        return created
+
+    direct_playlists = root / "playlists"
+    if direct_playlists.is_dir():
+        created.append(unify_playlist_markdowns(direct_playlists))
+
+    for child in sorted(root.iterdir()):
+        if child.is_dir() and child.name != "playlists":
+            nested_playlists = child / "playlists"
+            if nested_playlists.is_dir():
+                created.append(unify_playlist_markdowns(nested_playlists))
+
+    if not created:
+        raise ValueError(f"Nenhuma pasta 'playlists/' com arquivos .md encontrada em: {root}")
+
+    return created
+
